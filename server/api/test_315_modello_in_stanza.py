@@ -1,5 +1,9 @@
 """Il MODELLO in uso in questa stanza, accanto al provider (clodia-platform#315).
 
+Covers agents-notebook A14 (the chat says which provider, and model, a spawn
+is on in THIS room): `_topic_provider_model` is the room-scoped answer the
+chat chip shows.
+
 Follow-up di #310, che ha portato in chat il provider EFFETTIVO per stanza. Il
 modello restava fuori, pur essendo GIÀ calcolato: `topic_runtime_override`
 sceglie il provider min-cost idoneo al tier **e** il modello abbinato a quel

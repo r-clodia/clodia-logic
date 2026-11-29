@@ -1,4 +1,4 @@
-"""Provider/modello/SEAL effettivi di un agente in uno scope, per un annuncio
+"""router-notebook R23 — provider/modello/SEAL effettivi di un agente in uno scope, per un annuncio
 DETERMINISTICO — non un turno, non un'impressione lasciata al modello (Davide,
 14 set 2026: «deve essere deterministico, no random»).
 
