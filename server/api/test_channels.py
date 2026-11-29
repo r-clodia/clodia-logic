@@ -562,6 +562,8 @@ class ResponderTests(unittest.TestCase):
         self.assertTrue(out.endswith("[…troncato]"))
 
     def test_agents_md_directive_line_reaches_only_its_agent(self) -> None:
+        """router-notebook R19: an `@agente` line of the scope's AGENTS.md
+        reaches that participant only; the others never read it."""
         # Proposta di Davide (13 set 2026): righe generali per tutti, righe
         # `@nome ...` solo per quell'agente — igiene del contesto, non un
         # confine di riservatezza (v. docstring di `_filter_agents_md_for_agent`).
