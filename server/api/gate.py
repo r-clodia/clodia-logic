@@ -525,6 +525,17 @@ async def approve(request: Request):
                   "who": chi}
     if modified:
         grant_body["modified"] = modified
+    # The room to remember in is read BEFORE the grant: granting resolves the
+    # request on the gateway, and a lookup afterwards finds nothing. A sync
+    # gate hid it — its waiting call remembers on its own — but nobody waits
+    # on an async one (a courier send, #736): on terra, 29 Nov 2026, «Autorizza
+    # nel canale» granted and remembered nothing.
+    _pendenti_prima: list[dict] | None = None
+    if ricorda != "once":
+        try:
+            _pendenti_prima = _pending_requests(principal, agent, instance, verb)
+        except _Unavailable:
+            _pendenti_prima = None
     r = _gw("POST", "/grant", principal, grant_body)
     LOG.info("gate approve %s@%s:%s da %s (jti=%s, remember=%s) → %s", agent,
              instance, verb, principal, cap.get("jti"), ricorda, r.status_code)
@@ -562,10 +573,13 @@ async def approve(request: Request):
         # lì scriverebbe una voce permanente in una whitelist che quella stanza
         # non ha mai chiesto. Nel dubbio non si ricorda e si dice perché —
         # l'approvazione di stavolta resta valida.
-        try:
-            _pendenti = _pending_requests(principal, agent, instance, verb)
-        except _Unavailable:
-            _pendenti = []
+        if _pendenti_prima is not None:
+            _pendenti = _pendenti_prima
+        else:
+            try:
+                _pendenti = _pending_requests(principal, agent, instance, verb)
+            except _Unavailable:
+                _pendenti = []
         _stanze = {f"{s[0]}/{s[1]}" for s in
                    (_scope_of(p.get("chat")) for p in _pendenti) if s}
         dove = _stanze.pop() if (ricorda == "topic" and len(_stanze) == 1) else ""

@@ -288,3 +288,44 @@ class RulesProxyTests(unittest.TestCase):
             with self.assertRaises(HTTPException) as e:
                 asyncio.run(T.global_rules(object()))
             self.assertEqual(e.exception.status_code, 403)
+
+
+class RememberedAfterTheGrantResolvesTests(unittest.TestCase):
+    """clodia-platform#736, terra 29 Nov 2026: granting RESOLVES the request on
+    the gateway, so the room must be read before the grant. An async courier
+    gate has no waiting call to remember for it: «Autorizza nel canale»
+    granted, remembered nothing, and the mail stayed waiting."""
+
+    VERB = "egress:email:mailto:carboni.d@uncommon-digital.it"
+    PEND = {"requests": [{"agent": "clodia", "instance": "SEAL-1/500e",
+                          "verb": VERB, "class": "outward", "mode": "async",
+                          "chat": "chan:SEAL-1:500e:clodia"}]}
+
+    def test_the_room_is_remembered_and_the_courier_mail_queued(self):
+        stato = {"risolta": False}
+        chiamate, decisioni = [], []
+
+        def _gw(metodo, path, principal, corpo=None):
+            chiamate.append((path, corpo))
+            if path == "/pending":
+                return _Risposta(200, {"requests": []} if stato["risolta"] else self.PEND)
+            if path == "/grant":
+                stato["risolta"] = True          # what the gateway does
+                return _Risposta(200, {"ok": True})
+            if path == "/allow":
+                return _Risposta(200, {"remembered": True})
+            return _Risposta(200, {"ok": True})
+
+        async def decided(instance, verb, approved):
+            decisioni.append((instance, verb, approved))
+
+        with patch.object(G, "_courier_decided", decided):
+            r, _ = _chiama("davide", {"agent": "clodia", "instance": "SEAL-1/500e",
+                                      "verb": self.VERB, "who": "all", "where": "chat"},
+                           gw=_gw)
+        self.assertEqual(r.status_code, 200)
+        allow = [c for p, c in chiamate if p == "/allow"]
+        self.assertEqual(allow, [{"verb": self.VERB, "direction": "egress",
+                                  "scope": "SEAL-1/500e"}])
+        self.assertTrue(json.loads(r.body)["memory"]["remembered"])
+        self.assertEqual(decisioni, [("SEAL-1/500e", self.VERB, True)])
