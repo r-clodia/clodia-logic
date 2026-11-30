@@ -1,3 +1,5 @@
+> **Development moved to [r-clodia/clodia-app/orchestrator](https://github.com/r-clodia/clodia-app/tree/main/orchestrator).** This repository receives production hotfixes only, each ported to clodia-app the same day, until it is archived at the end of [clodia-platform#758](https://github.com/r-clodia/clodia-platform/issues/758).
+
 # clodia-logic
 
 The **substrate** of Clodia Agency: logic only, versioned, no data. It is the
